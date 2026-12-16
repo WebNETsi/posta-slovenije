@@ -1,6 +1,16 @@
 # Going live
 
-Pošta issues production ids only after it has seen test submissions from your integration. The CLI runs them for you.
+## Do you need to test at all?
+
+Usually not. Pošta confirmed (2026-12-16) that this module counts as an already tested solution:
+
+- **No repeat test.** A new shop that uses this module does not have to send test submissions or run the closing test. It gets its production ids (KomitentId, PogodbaId) straight from its contract manager (skrbnik pogodbe).
+- **Each shop needs its own contract.** The shop must be a contract customer of Pošta Slovenije. It contacts its skrbnik and says it will use this module, naming a shop that already runs it in production as the reference — ask Web-NET which one to name.
+- **Exception: anything new.** If the shop will use parcel types or additional services that were not part of the original test, Pošta checks those briefly in the test environment first. Covered by the original test: MojPaket Mini, Midi and Maxi (including a VEČ KOS series) with ODKBN, V, D+1, DO10.URE and DOB. International parcels and the services PO16.URI, D.18-20.U, RMA and AR were **not** — tell the skrbnik if you need them.
+
+So for a typical domestic shop: get the production ids, then go to [step 4](#4-production-checklist). A quick `posta-slovenije check` and one test shipment on the test server are still worth doing if Pošta gave you test ids too, but they are for your own peace of mind, not a requirement.
+
+The rest of this page describes the full test procedure, for the exception above or for a changed integration.
 
 ## 1. Test credentials
 

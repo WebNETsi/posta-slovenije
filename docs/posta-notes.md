@@ -13,7 +13,7 @@ One submission:
 
 `D_PostDeleteParcel` storno-s a parcel. Submit the data on the day the parcel is handed to Pošta.
 
-The same Basic-auth user and password work on test and production. The KomitentId and PogodbaId differ; production ones are issued after Pošta approves the test submissions ([going-live.md](going-live.md)).
+The same Basic-auth user and password work on test and production. The KomitentId and PogodbaId differ; production ones come from the shop's contract manager at Pošta. A shop using this module does not need to repeat the test submissions ([going-live.md](going-live.md)).
 
 ## Parcel types
 
