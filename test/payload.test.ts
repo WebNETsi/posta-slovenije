@@ -22,7 +22,11 @@ function harness(opts: Partial<PostaPluginOptions> & { posta: ReturnType<typeof 
   const orders = config.collections[0]
   const db = new Map<number, any>([[7, { id: 7, name: 'Janez Novak', email: 'janez@example.com', cod: true }]])
   const updates: any[] = []
+  const sent: any[] = []
   const payload = {
+    sendEmail: async (m: any) => {
+      sent.push(m)
+    },
     collections: { orders: { config: orders } },
     findByID: async ({ id }: any) => {
       const doc = db.get(Number(id))
@@ -48,10 +52,11 @@ function harness(opts: Partial<PostaPluginOptions> & { posta: ReturnType<typeof 
       i18n: { language: 'sl' },
       json: async () => body ?? {},
     })
-    const isPdf = res.headers.get('Content-Type') === 'application/pdf'
-    return { status: res.status, body: isPdf ? Buffer.from(await res.arrayBuffer()) : await res.json(), res }
+    const type = res.headers.get('Content-Type') ?? ''
+    const out: any = type === 'application/pdf' ? Buffer.from(await res.arrayBuffer()) : type.startsWith('text/html') ? await res.text() : await res.json()
+    return { status: res.status, body: out, res }
   }
-  return { config, orders, db, updates, call }
+  return { config, orders, db, updates, sent, call }
 }
 
 describe('postaPlugin config', () => {
@@ -278,5 +283,99 @@ describe('endpoints', () => {
     const body = await res.json()
     expect(body.types[3].label).toBe('Parcel – international')
     expect(body.services[0].label).toBe('Guaranteed next-day delivery')
+  })
+
+  describe('tracking e-mail', () => {
+    const brand = { name: 'Trgovina Test', logoUrl: 'https://shop.example/logo.png', supportEmail: 'info@shop.example', colors: { primary: '#e30613' } }
+    const shipped = (h: ReturnType<typeof harness>, over: any = {}) =>
+      h.db.set(7, { ...h.db.get(7), trackingNumber: 'CE9SI', trackingUrl: 'https://t/CE9SI', posta: { guid: 'G', status: 'ok', codAmount: 59.9 }, ...over })
+
+    it('sends the built-in template through Payload, in the order\'s language, and stores the time', async () => {
+      vi.useRealTimers()
+      const afterSend = vi.fn(() => ({ status: 'shipped' }))
+      const h = harness({ posta: service(), email: { brand, from: 'Trgovina <info@shop.example>', replyTo: 'info@shop.example', afterSend } })
+      expect(h.orders.fields.map((f: any) => f.name)).toContain('trackingEmailSentAt')
+      expect(h.orders.endpoints.map((e: any) => e.path)).toEqual(expect.arrayContaining(['/:id/posta/send-tracking', '/:id/posta/email-preview']))
+      shipped(h, { locale: 'de' })
+
+      const state = await h.call('get', '/:id/posta')
+      expect(state.body).toMatchObject({ canSendTracking: true, canPreviewEmail: true })
+
+      const r = await h.call('post', '/:id/posta/send-tracking')
+      expect(r.body).toEqual({ ok: true, sentTo: 'janez@example.com' })
+      expect(h.sent).toHaveLength(1)
+      expect(h.sent[0]).toMatchObject({ to: 'janez@example.com', from: 'Trgovina <info@shop.example>', replyTo: 'info@shop.example', subject: 'Bestellung #7 wurde versandt — Sendungsnummer' })
+      expect(h.sent[0].html).toContain('background:#e30613')
+      expect(h.sent[0].html).toContain('href="https://t/CE9SI"')
+      expect(h.sent[0].html).toContain('Bei Zustellung zahlen Sie 59,90')
+      expect(h.sent[0].text).toContain('Sendungsnummer: CE9SI')
+      expect(h.db.get(7)).toMatchObject({ status: 'shipped' })
+      expect(h.db.get(7).trackingEmailSentAt).toBeTruthy()
+      expect(afterSend).toHaveBeenCalledWith(expect.objectContaining({ locale: 'de', codAmount: 59.9, preview: false, trackingNumber: 'CE9SI' }))
+    })
+
+    it('uses a custom template, recipient, language, order number and texts when given', async () => {
+      vi.useRealTimers()
+      const render = vi.fn((c: any) => ({ subject: `Paket ${c.orderNumber}`, html: `<p>${c.brand.name} ${c.trackingNumber} ${c.locale}</p>` }))
+      const h = harness({
+        posta: service(),
+        email: { brand: async ({ locale }) => ({ name: `Shop ${locale}` }), to: () => 'drugi@example.com', locale: () => 'hr', orderNumber: ({ order }) => `AV-${order.id}`, render },
+      })
+      shipped(h)
+      await h.call('post', '/:id/posta/send-tracking')
+      expect(h.sent[0]).toEqual({ to: 'drugi@example.com', subject: 'Paket AV-7', html: '<p>Shop hr CE9SI hr</p>' })
+
+      const h2 = harness({ posta: service(), email: { brand, texts: { sl: { heading: 'Na poti!' } } } })
+      shipped(h2)
+      await h2.call('post', '/:id/posta/send-tracking')
+      expect(h2.sent[0].html).toContain('Na poti!')
+    })
+
+    it('previews the e-mail as HTML, also before a shipment exists and in another language', async () => {
+      vi.useRealTimers()
+      const h = harness({ posta: service(), email: { brand } })
+      const before = await h.call('get', '/:id/posta/email-preview')
+      expect(before.res.headers.get('Content-Type')).toContain('text/html')
+      expect(before.body).toContain('CE123456789SI')
+      expect(before.body).toContain('Vaš paket je na poti')
+      const mk = await h.call('get', '/:id/posta/email-preview', undefined, '?locale=mk')
+      expect(mk.body).toContain('Вашата пратка е на пат')
+      expect(h.sent).toHaveLength(0)
+      expect(h.updates).toHaveLength(0)
+    })
+
+    it('refuses without a tracking number or a recipient, and reports a mailer failure', async () => {
+      vi.useRealTimers()
+      const h = harness({ posta: service(), email: { brand } })
+      expect((await h.call('post', '/:id/posta/send-tracking')).status).toBe(400)
+      shipped(h, { email: '' })
+      expect((await h.call('post', '/:id/posta/send-tracking')).body.error).toBe('Naročilo nima e-pošte kupca.')
+
+      const failing = harness({ posta: service(), email: { brand, render: () => { throw new Error('SMTP down') } } })
+      shipped(failing)
+      const r = await failing.call('post', '/:id/posta/send-tracking')
+      expect(r).toMatchObject({ status: 502, body: { error: 'E-pošte ni bilo mogoče poslati: SMTP down' } })
+      expect(failing.db.get(7).trackingEmailSentAt).toBeUndefined()
+    })
+
+    it('a custom sendTracking function takes over completely', async () => {
+      vi.useRealTimers()
+      const sendTracking = vi.fn(async () => {})
+      const h = harness({ posta: service(), email: { brand }, sendTracking })
+      shipped(h)
+      expect(h.orders.endpoints.filter((e: any) => e.path === '/:id/posta/send-tracking')).toHaveLength(1)
+      expect(h.orders.endpoints.some((e: any) => e.path === '/:id/posta/email-preview')).toBe(false)
+      await h.call('post', '/:id/posta/send-tracking')
+      expect(sendTracking).toHaveBeenCalledOnce()
+      expect(h.sent).toHaveLength(0)
+    })
+  })
+
+  it('passes panel theming options to the component and mapOrder notes to the panel', async () => {
+    vi.useRealTimers()
+    const themed = postaPlugin({ mapOrder, panel: { className: 'my-posta', styles: false } })(baseConfig()) as any
+    expect(themed.collections[0].fields[0].admin.components.Field).toEqual({ path: PANEL_COMPONENT, clientProps: { className: 'my-posta', styles: false } })
+    const h = harness({ posta: service(), mapOrder: (a) => ({ ...(mapOrder(a) as any), trackingNote: 'Opomba', trackingSentMessage: 'Poslano in odposlano.' }) })
+    expect((await h.call('get', '/:id/posta')).body).toMatchObject({ trackingNote: 'Opomba', trackingSentMessage: 'Poslano in odposlano.' })
   })
 })

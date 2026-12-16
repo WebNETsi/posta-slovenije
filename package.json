@@ -1,6 +1,6 @@
 {
   "name": "@webnet/posta-slovenije",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pošta Slovenije eSpremnica (REST) integration: shipments, tracking numbers, labels (A5/A6/A4), storno, popis — plus a Payload CMS plugin with an admin panel.",
   "repository": {
     "type": "git",

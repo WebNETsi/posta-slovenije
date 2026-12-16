@@ -11,7 +11,10 @@ import {
   PostaValidationError,
   SUPPORTED_COUNTRIES,
   TEST_API_URL,
+  TRACKING_EMAIL_LOCALES,
+  TRACKING_EMAIL_TEXTS,
   buildRecord,
+  buildTrackingEmail,
   call,
   cancelShipment,
   configFromEnv,
@@ -34,10 +37,11 @@ import {
   statusError,
   suggestParcelType,
   toA5,
+  trackingEmailLocale,
   trackingUrl,
   validateShipment,
   waitForStatus
-} from "./chunk-DUC7TZJM.js";
+} from "./chunk-DV43RNI3.js";
 export {
   CODE_TEXT,
   DEFAULT_INTL_PARCEL_TYPE,
@@ -51,7 +55,10 @@ export {
   PostaValidationError,
   SUPPORTED_COUNTRIES,
   TEST_API_URL,
+  TRACKING_EMAIL_LOCALES,
+  TRACKING_EMAIL_TEXTS,
   buildRecord,
+  buildTrackingEmail,
   call,
   cancelShipment,
   configFromEnv,
@@ -74,6 +81,7 @@ export {
   statusError,
   suggestParcelType,
   toA5,
+  trackingEmailLocale,
   trackingUrl,
   validateShipment,
   waitForStatus

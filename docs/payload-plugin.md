@@ -9,6 +9,7 @@ For Payload 3 projects with a collection of orders. The plugin adds to that coll
 1. **Fields** that store a submission — `trackingNumber`, `trackingUrl` and a read-only `posta` group.
 2. **Endpoints** that talk to Pošta.
 3. A **panel** at the top of the order screen: create the shipment, print the label, storno, and optionally e-mail the tracking number.
+4. Optionally, a **tracking e-mail** in six languages that you brand with your logo and colours — or replace with your own template.
 
 ## Setup
 
@@ -73,6 +74,8 @@ mapOrder: ({ order, req }) => ({
 | `weightNote` | | A line under the weight field, e.g. "nekateri izdelki nimajo mase — stehtajte". |
 | `reference` | `Narocilo <id>` | Shown on Pošta tracking and on the COD payment. |
 | `invoice` | the order id | For parcels abroad. |
+| `trackingNote` | | A note under the "send tracking number" button, e.g. what happens to the order status. |
+| `trackingSentMessage` | "E-pošta poslana." | Shown after the tracking e-mail went out. |
 
 `mapOrder` may be async and can use `req.payload` to look things up (product weights, the customer's phone).
 
@@ -86,8 +89,9 @@ mapOrder: ({ order, req }) => ({
 | `access` | the collection's `update` access | `({ req, id }) => boolean`. See [Access](#access). |
 | `fields` | `{ group: 'posta', trackingNumber: 'trackingNumber', trackingUrl: 'trackingUrl', trackingEmailSentAt: 'trackingEmailSentAt' }` | Rename the fields the plugin uses. |
 | `addFields` | `true` | Add the fields that the collection does not already have. |
-| `panel` | `true` | Add the panel as the first field. |
-| `sendTracking` | | Enables the "send tracking number" button. See [Tracking e-mail](#tracking-e-mail). |
+| `panel` | `true` | Add the panel as the first field. `false` to place it yourself; `{ className, styles }` to theme it — see [The panel](#the-panel). |
+| `email` | | Send the tracking e-mail: brandable built-in template or your own. See [Tracking e-mail](#tracking-e-mail). |
+| `sendTracking` | | Send the tracking number entirely your own way; takes precedence over `email`. |
 | `hooks` | | `beforeCreate`, `afterCreate`, `afterCancel`. See [Hooks](#hooks). |
 | `updateContext` | `{ postaUpdate: true }` | `context` on every order update the plugin makes. |
 | `locale` | `'auto'` | `'auto'` follows the admin language (Slovenian, otherwise English); `'sl'` / `'en'` force one. |
@@ -101,7 +105,7 @@ Added at the end of the collection unless a field with the same name already exi
 |---|---|---|
 | `trackingNumber` | text | Staff can still type a number by hand for other carriers. |
 | `trackingUrl` | text | |
-| `trackingEmailSentAt` | date | Only with `sendTracking`. Read-only. |
+| `trackingEmailSentAt` | date | Only with `email` or `sendTracking`. Read-only. |
 | `posta` | group, read-only | `status` (`processing` \| `ok` \| `error` \| `cancelled`), `guid`, `parcelType`, `weightGrams`, `codAmount`, `declaredValue`, `services`, `processNumber`, `submittedAt`, `labelPrintedAt`, `cancelledAt`, `cancelledNumber`, `test`, `error` |
 
 `posta.status` is text on purpose: a select would be a Postgres enum and a migration each time it changes.
@@ -114,7 +118,7 @@ import { postaFields, postaPanelField } from '@webnet/posta-slovenije/payload'
 fields: [
   postaPanelField(),                       // the panel, wherever you like
   { type: 'tabs', tabs: [
-    { label: 'Pošiljka', fields: postaFields({}, { sendTracking: true }) },
+    { label: 'Pošiljka', fields: postaFields({}, { sendTracking: true }) },   // true when you use `email` or `sendTracking`
   ] },
 ]
 ```
@@ -132,7 +136,8 @@ Under `/api/<collection>`:
 | POST | `/:id/posta/refresh` | Ask Pošta again when the create answered 202. |
 | GET | `/:id/posta/label?format=a5\|a6\|a4` | The label PDF. Sets `posta.labelPrintedAt` the first time. |
 | POST | `/:id/posta/cancel` | Storno. Clears `trackingNumber` / `trackingUrl`, sets `posta.status` to `cancelled`. |
-| POST | `/:id/posta/send-tracking` | Only with `sendTracking`. |
+| POST | `/:id/posta/send-tracking` | Only with `email` or `sendTracking`. |
+| GET | `/:id/posta/email-preview?locale=xx` | Only with `email`. The tracking e-mail as an HTML page; nothing is sent. |
 | GET | `/posta/popis?date=YYYY-MM-DD` | The day's handover list as a PDF (default today). |
 
 Status codes: 200 done · 202 Pošta is still processing (`{ pending: true }`) · 400 invalid data (`{ error, problems }`) · 403 no access · 404 no order / no shipment · 409 a shipment already exists or is being processed · 422 Pošta refused the data · 500 not configured · 502 Pošta could not be reached. Errors are `{ error: string }`, written for staff.
@@ -153,16 +158,110 @@ The endpoints then read and write the order with `overrideAccess: true`, so `acc
 
 ## Tracking e-mail
 
-The plugin does not ship an e-mail template; each shop has its own. Give it a function and the panel grows a "Pošlji številko za sledenje kupcu" button:
+Give the plugin an `email` option and it sends the "your parcel is on its way" e-mail itself, through Payload's e-mail adapter. The panel gets a **Pošlji številko za sledenje kupcu** button and a **Predogled e-pošte** link.
+
+### Brand it
 
 ```ts
-sendTracking: async ({ order, req, trackingNumber, trackingUrl }) => {
-  await req.payload.sendEmail({ to: order.email, subject: '…', html: '…' })
-  return { status: 'shipped' }   // optional: extra order fields to save
+email: {
+  brand: {
+    name: 'Moja trgovina',
+    logoUrl: 'https://moja-trgovina.si/logo-email.png',   // absolute URL; PNG or JPG
+    logoWidth: 180,
+    url: 'https://moja-trgovina.si',
+    supportEmail: 'info@moja-trgovina.si',
+    colors: {
+      primary: '#e30613',      // button, badge, tracking number
+      onPrimary: '#ffffff',    // text on the button
+      text: '#1f2937',
+      muted: '#6b7280',
+      background: '#f3f4f6',   // around the card
+      card: '#ffffff',
+      border: '#e5e7eb',
+      header: '#111111',       // strip behind the logo
+      onHeader: '#ffffff',     // shop name there, when there is no logo
+    },
+    fontFamily: "Inter, Arial, sans-serif",
+    radius: 8,
+    footer: ['Moja trgovina d.o.o.', 'Testna ulica 1, 1000 Ljubljana'],
+  },
+  from: 'Moja trgovina <info@moja-trgovina.si>',   // optional; default is the adapter's
+  replyTo: 'info@moja-trgovina.si',
 },
 ```
 
-After it resolves, the plugin stores `trackingEmailSentAt` (and anything you returned). Throw to report a failure to the staff.
+Only `name` is required. Everything else has a neutral default. A sample of the result is in [tracking-email-preview.html](tracking-email-preview.html).
+
+`brand` can be a function when the look depends on the order — one logo per language or domain:
+
+```ts
+brand: ({ order, locale }) => (locale === 'de' ? germanBrand : slovenianBrand),
+```
+
+### Language and wording
+
+The template is built in for **sl, en, de, hr, sr and mk**. The language is the order's `locale` field by default (falling back to English for anything else); point it elsewhere with `locale`:
+
+```ts
+email: {
+  brand,
+  locale: ({ order }) => order.language ?? 'sl',
+  orderNumber: ({ order }) => order.orderNumber,     // shown as "Naročilo #…"; default is the id
+  to: ({ order }) => order.customerEmail,            // default is order.email
+  texts: {
+    sl: { heading: 'Paket {brand} je na poti', button: 'Kje je moj paket?' },
+    it: { /* a new language needs every text — start from TRACKING_EMAIL_TEXTS.en */ },
+  },
+},
+```
+
+Every text can be overridden per language: `subject`, `preheader`, `badge`, `heading`, `hello`, `intro`, `orderLabel`, `trackingLabel`, `carrierLabel`, `carrier`, `button`, `plainLink`, `cod`, `questions`. Placeholders: `{order}`, `{tracking}`, `{amount}`, `{email}`, `{brand}`.
+
+The cash-on-delivery line appears when the shipment was created with COD; the "Questions?" line when the brand has a `supportEmail`.
+
+### Your own template
+
+When the built-in layout is not enough, return your own HTML. The plugin still picks the recipient, sends, serves the preview and records `trackingEmailSentAt`:
+
+```ts
+email: {
+  render: async ({ order, req, locale, trackingNumber, trackingUrl, codAmount, orderNumber, brand, preview }) => ({
+    subject: `Naročilo #${orderNumber} je na poti`,
+    html: await renderMyShopEmail({ order, trackingNumber, trackingUrl, locale }),
+    text: `Številka za sledenje: ${trackingNumber}`,   // optional
+  }),
+},
+```
+
+`preview` is true when the HTML is for the preview link; before a shipment exists the preview uses the sample number `CE123456789SI`.
+
+To start from the built-in template and wrap or tweak it, call `buildTrackingEmail` from the core inside `render`.
+
+### After sending
+
+```ts
+email: {
+  brand,
+  afterSend: ({ order }) => (order.status === 'paid' ? { status: 'shipped' } : undefined),
+},
+```
+
+An object you return is saved on the order together with `trackingEmailSentAt`.
+
+### Preview
+
+`GET /api/<collection>/:id/posta/email-preview` returns the e-mail as an HTML page for that order — add `?locale=de` to see another language. Nothing is sent. It is the quickest way to tune a brand: change the options, reload the page.
+
+### Sending it some other way
+
+`sendTracking` bypasses all of the above — the plugin calls your function and you do the rest (another mailer, SMS). It takes precedence over `email`, and there is no preview.
+
+```ts
+sendTracking: async ({ order, req, trackingNumber, trackingUrl }) => {
+  await mySmsGateway.send(order.phone, `Paket je na poti: ${trackingUrl}`)
+  return { status: 'shipped' }   // optional: extra order fields to save
+},
+```
 
 ## Hooks
 
@@ -189,10 +288,49 @@ beforeChange: [({ context, data }) => { if (context.postaUpdate) return data /* 
 `PostaPanel` (`@webnet/posta-slovenije/payload/client`) is a client component that talks to the endpoints above. It has four states: not configured, the form, "Pošta is still processing", and the created shipment (tracking number, print / PDF buttons, tracking e-mail, storno).
 
 - Text is Slovenian when the admin language is Slovenian, English otherwise.
-- It brings its own small stylesheet built on Payload's theme variables, so it follows light and dark mode. Class names are prefixed `wps-` if you want to override something in your admin CSS.
+- It brings its own small stylesheet built on Payload's theme variables, so it follows light and dark mode.
 - After each action the page reloads. That is deliberate: the document form would otherwise save its stale copy of `trackingNumber` over the fresh one.
 - "Natisni nalepko" prints through a hidden iframe so no extra tab opens; if the browser blocks that, the PDF opens in a new tab.
 - It renders nothing on the "create new order" screen (no id yet).
+
+### Styling the panel
+
+Give the panel a class and style it from your admin CSS (`custom.css` / `custom.scss`):
+
+```ts
+postaPlugin({ panel: { className: 'my-posta' }, /* … */ })
+// or, when you place it yourself:
+postaPanelField('postaPanel', { className: 'my-posta' })
+```
+
+For colours, corners and the font, set variables:
+
+```css
+.my-posta.wps {
+  --wps-accent: #e30613;      /* primary buttons */
+  --wps-on-accent: #fff;
+  --wps-bg: #fff;             /* card background */
+  --wps-border: #e5e7eb;
+  --wps-radius: 3px;
+  --wps-text: inherit;
+  --wps-muted: #6b7280;
+  --wps-danger: #a3122a;
+  --wps-field-bg: #fff;
+  --wps-field-border: #d1d5db;
+  --wps-font: inherit;
+}
+```
+
+For anything else, write rules for the `wps-*` classes, prefixed with your class so they outrank the built-in ones:
+
+```css
+.my-posta.wps .wps-tn strong { font-family: ui-monospace, monospace; }
+.my-posta.wps .wps-services  { flex-direction: row; flex-wrap: wrap; }
+```
+
+Classes: `wps` (root), `wps-head`, `wps-head-links`, `wps-link`, `wps-badge`, `wps-msg` (+ `-ok` / `-err` / `-info`), `wps-mut`, `wps-warn`, `wps-form`, `wps-parcel`, `wps-tn`, `wps-actions`, `wps-btn` (+ `wps-primary` / `wps-danger`), `wps-mail`, `wps-row`, `wps-narrow`, `wps-check`, `wps-services`, `wps-addr`.
+
+`panel: { styles: false }` drops the built-in stylesheet completely, if you would rather start from nothing.
 
 ## Using the endpoints without the panel
 

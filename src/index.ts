@@ -32,6 +32,18 @@ export {
   type ServiceDef,
   type ShipmentInput,
 } from './shipment'
+export {
+  buildTrackingEmail,
+  TRACKING_EMAIL_LOCALES,
+  TRACKING_EMAIL_TEXTS,
+  trackingEmailLocale,
+  type EmailBrand,
+  type TrackingEmail,
+  type TrackingEmailInput,
+  type TrackingEmailLocale,
+  type TrackingEmailTextOverrides,
+  type TrackingEmailTexts,
+} from './email'
 export { LABEL_FORMATS, labelFormat, labelPdf, toA5, type LabelFormat } from './labels'
 export {
   cancelShipment,

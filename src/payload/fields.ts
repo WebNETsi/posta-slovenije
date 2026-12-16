@@ -1,5 +1,5 @@
 import type { Field } from 'payload'
-import type { PostaFieldNames } from './types'
+import type { PostaFieldNames, PostaPanelOptions } from './types'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -83,10 +83,17 @@ export const postaFields = (names: Partial<PostaFieldNames> = {}, opts: { sendTr
 ]
 
 /** The admin panel as a UI field — for placing it yourself with `panel: false`. */
-export const postaPanelField = (name = 'postaPanel'): Field => ({
+export const postaPanelField = (name = 'postaPanel', options: PostaPanelOptions = {}): Field => ({
   name,
   type: 'ui',
-  admin: { components: { Field: PANEL_COMPONENT } },
+  admin: {
+    components: {
+      Field:
+        options.className || options.styles === false
+          ? { path: PANEL_COMPONENT, clientProps: { className: options.className, styles: options.styles !== false } }
+          : PANEL_COMPONENT,
+    },
+  },
 })
 
 /**

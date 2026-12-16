@@ -7,7 +7,7 @@ It comes in two layers:
 | Import | What it is | Needs |
 |---|---|---|
 | `@webnet/posta-slovenije` | The client and shipment builder. No framework. | Node 20+ |
-| `@webnet/posta-slovenije/payload` | A Payload CMS plugin: fields, endpoints and an order-screen panel. | Payload 3, React 19 |
+| `@webnet/posta-slovenije/payload` | A Payload CMS plugin: fields, endpoints, an order-screen panel and a brandable tracking e-mail. | Payload 3, React 19 |
 
 There is also a small CLI (`posta-slovenije check` / `test`) for checking credentials and running the test submissions Pošta asks for before going live.
 
@@ -18,9 +18,9 @@ Extracted from a production web shop, where Pošta's test server processed its t
 `dist/` is committed, so installing straight from git needs no build step. Pin a tag:
 
 ```bash
-pnpm add "git+https://github.com/WebNETsi/posta-slovenije.git#v1.0.0"
+pnpm add "git+https://github.com/WebNETsi/posta-slovenije.git#v1.1.0"
 # or, with SSH keys:
-pnpm add "git+ssh://git@github.com/WebNETsi/posta-slovenije.git#v1.0.0"
+pnpm add "git+ssh://git@github.com/WebNETsi/posta-slovenije.git#v1.1.0"
 ```
 
 Every machine that runs `pnpm install` (your laptop, the server, CI) needs read access to the repo.
@@ -55,6 +55,10 @@ export default buildConfig({
         weightGrams: 2400,
         codAmount: order.paymentMethod === 'cod' ? Number(order.total) : 0,
       }),
+      // Optional: the plugin sends the tracking e-mail, in your colours.
+      email: {
+        brand: { name: 'Moja trgovina', logoUrl: 'https://moja-trgovina.si/logo.png', colors: { primary: '#e30613' } },
+      },
     }),
   ],
 })
@@ -95,7 +99,7 @@ Full reference: [docs/core-api.md](docs/core-api.md).
 
 - [Configuration](docs/configuration.md) — every `POSTA_*` variable and `createConfig()` option
 - [Core API](docs/core-api.md) — functions, types, errors
-- [Payload plugin](docs/payload-plugin.md) — options, fields, endpoints, the panel, hooks
+- [Payload plugin](docs/payload-plugin.md) — options, fields, endpoints, the panel and its styling, the tracking e-mail and its branding, hooks
 - [How Pošta's service behaves](docs/posta-notes.md) — parcel types, services, VEČ KOS, labels, popis, things Pošta confirmed
 - [Going live](docs/going-live.md) — test submissions, closing test, production checklist
 - [Development](docs/development.md) — build, test, release

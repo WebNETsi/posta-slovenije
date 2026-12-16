@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 — 2026-12-16
+
+### Added
+- **Tracking e-mail.** `buildTrackingEmail()` in the core: a table-based HTML + plain-text e-mail in sl, en, de, hr, sr and mk, styled through an `EmailBrand` (logo, colours, font, corner radius, footer) with every text overridable per language.
+- **Plugin `email` option.** The plugin sends that e-mail through Payload's e-mail adapter: `brand` (object or per-order function), `locale`, `to`, `orderNumber`, `texts`, `from`, `replyTo`, `bcc`, `render` (your own HTML instead of the built-in template) and `afterSend`.
+- `GET /:id/posta/email-preview` — the e-mail for an order as an HTML page, also before a shipment exists; linked from the panel.
+- **Panel theming.** `panel: { className, styles }` and `postaPanelField(name, { className, styles })`; the stylesheet is driven by `--wps-*` variables.
+- `mapOrder` can return `trackingNote` and `trackingSentMessage`; the panel shows who the tracking e-mail went to.
+
+### Changed
+- `trackingEmailSentAt` is added when either `email` or `sendTracking` is set.
+- `sendTracking` is unchanged and takes precedence over `email`.
+
+No breaking changes from 1.0.0.
+
 ## 1.0.0 — 2026-12-16
 
 First release, extracted from an in-house shop integration.

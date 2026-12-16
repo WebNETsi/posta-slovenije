@@ -18,6 +18,8 @@ const T = {
     title: 'Pošiljka · Pošta Slovenije',
     testServer: 'testni strežnik',
     popisToday: 'Popis oddanih pošiljk danes ↗',
+    emailPreview: 'Predogled e-pošte ↗',
+    to: 'na',
     loading: 'Nalagam pošiljko …',
     loadFailed: 'Podatkov o pošiljki ni bilo mogoče naložiti:',
     notConfigured: 'Pošta ni nastavljena — v .env vpišite POSTA_USER, POSTA_PASS, POSTA_KOMITENT_ID in POSTA_POGODBA_ID.',
@@ -80,6 +82,8 @@ const T = {
     title: 'Shipment · Pošta Slovenije',
     testServer: 'test server',
     popisToday: 'Today’s handover list (popis) ↗',
+    emailPreview: 'E-mail preview ↗',
+    to: 'to',
     loading: 'Loading the shipment …',
     loadFailed: 'The shipment data could not be loaded:',
     notConfigured: 'Pošta is not configured — set POSTA_USER, POSTA_PASS, POSTA_KOMITENT_ID and POSTA_POGODBA_ID in .env.',
@@ -140,51 +144,66 @@ const T = {
   },
 }
 
-const CSS = `
-.wps{margin:0 0 28px;padding:18px 20px;border:1px solid var(--theme-elevation-150);border-radius:4px;background:var(--theme-elevation-50);display:flex;flex-direction:column;gap:14px;font-size:14px}
-.wps h4{margin:0;font-size:16px;font-weight:700}
-.wps-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.wps-head a{margin-left:auto}
-.wps-link{color:inherit;text-decoration:underline;font-size:13px}
-.wps-badge{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--theme-warning-150,#fde9c0);color:var(--theme-warning-800,#7a4b00)}
-.wps-msg{padding:10px 12px;border-radius:4px;border:1px solid var(--theme-elevation-200)}
-.wps-msg-ok{border-color:var(--theme-success-400,#3fa873);background:var(--theme-success-100,#e3f6ec)}
-.wps-msg-err{border-color:var(--theme-error-400,#d9534f);background:var(--theme-error-100,#fbe6e5)}
-.wps-msg-info{border-color:var(--theme-warning-400,#e0a030);background:var(--theme-warning-100,#fdf3dc)}
-.wps-mut{margin:0;color:var(--theme-elevation-600);font-size:13px}
-.wps-warn{color:var(--theme-error-500,#c9302c)}
-.wps-parcel,.wps-form{display:flex;flex-direction:column;gap:12px}
-.wps-tn{display:flex;flex-direction:column;gap:2px}
-.wps-tn span{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--theme-elevation-600)}
-.wps-tn strong{font-size:22px;letter-spacing:.02em}
-.wps-tn small{color:var(--theme-elevation-600)}
-.wps-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wps-btn{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--theme-elevation-250);border-radius:4px;background:var(--theme-elevation-0);color:var(--theme-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;align-self:flex-start}
-.wps-btn:hover{border-color:var(--theme-elevation-500)}
-.wps-btn:disabled{opacity:.55;cursor:default}
-.wps-primary{background:var(--theme-elevation-900);border-color:var(--theme-elevation-900);color:var(--theme-elevation-0)}
-.wps-danger{border-color:var(--theme-error-400,#d9534f);color:var(--theme-error-500,#c9302c)}
-.wps-mail{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--theme-elevation-150)}
-.wps-mail p{margin:0}
-.wps-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-.wps-row>label{flex:1 1 180px}
-.wps-row>label.wps-narrow{flex:0 1 110px}
-.wps label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
-.wps label small{font-weight:400;color:var(--theme-elevation-600)}
-.wps label.wps-check{flex-direction:row;align-items:center;gap:8px;font-weight:400;flex:0 1 auto}
-.wps input:not([type=checkbox]),.wps select{padding:8px 10px;border:1px solid var(--theme-elevation-250);border-radius:4px;background:var(--theme-input-bg,var(--theme-elevation-0));color:var(--theme-text);font:inherit;font-weight:400;width:100%}
-.wps input[readonly]{opacity:.7}
-.wps-services{display:flex;flex-direction:column;gap:6px}
-.wps code{font-size:12px;padding:1px 5px;border-radius:3px;background:var(--theme-elevation-100)}
-.wps-addr{border:1px solid var(--theme-elevation-150);border-radius:4px;padding:10px 12px}
-.wps-addr summary{cursor:pointer}
-.wps-addr[open] summary{margin-bottom:12px}
-.wps-addr .wps-row{margin-bottom:10px}
-`
+/**
+ * Built-in look. Two ways to restyle it from your admin CSS:
+ *   1. set the --wps-* variables on `.wps` (colours, radius, font);
+ *   2. write rules for the `wps-*` classes, prefixed with the class you gave
+ *      the panel (`.my-posta.wps .wps-btn { … }`) so they outrank the built-in
+ *      ones — or pass `styles: false` and style everything yourself.
+ */
+const RULES: [string, string][] = [
+  ['.wps', '--wps-bg:var(--theme-elevation-50);--wps-border:var(--theme-elevation-150);--wps-radius:4px;--wps-text:var(--theme-text);--wps-muted:var(--theme-elevation-600);--wps-accent:var(--theme-elevation-900);--wps-on-accent:var(--theme-elevation-0);--wps-danger:var(--theme-error-500,#c9302c);--wps-field-bg:var(--theme-input-bg,var(--theme-elevation-0));--wps-field-border:var(--theme-elevation-250);--wps-font:inherit;margin:0 0 28px;padding:18px 20px;border:1px solid var(--wps-border);border-radius:var(--wps-radius);background:var(--wps-bg);color:var(--wps-text);font-family:var(--wps-font);display:flex;flex-direction:column;gap:14px;font-size:14px'],
+  ['.wps h4', 'margin:0;font-size:16px;font-weight:700'],
+  ['.wps-head', 'display:flex;align-items:center;gap:12px;flex-wrap:wrap'],
+  ['.wps-head-links', 'margin-left:auto;display:flex;gap:14px;flex-wrap:wrap'],
+  ['.wps-link', 'color:inherit;text-decoration:underline;font-size:13px'],
+  ['.wps-badge', 'padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--theme-warning-150,#fde9c0);color:var(--theme-warning-800,#7a4b00)'],
+  ['.wps-msg', 'padding:10px 12px;border-radius:var(--wps-radius);border:1px solid var(--theme-elevation-200)'],
+  ['.wps-msg-ok', 'border-color:var(--theme-success-400,#3fa873);background:var(--theme-success-100,#e3f6ec)'],
+  ['.wps-msg-err', 'border-color:var(--theme-error-400,#d9534f);background:var(--theme-error-100,#fbe6e5)'],
+  ['.wps-msg-info', 'border-color:var(--theme-warning-400,#e0a030);background:var(--theme-warning-100,#fdf3dc)'],
+  ['.wps-mut', 'margin:0;color:var(--wps-muted);font-size:13px'],
+  ['.wps-warn', 'color:var(--wps-danger)'],
+  ['.wps-parcel,.wps-form', 'display:flex;flex-direction:column;gap:12px'],
+  ['.wps-tn', 'display:flex;flex-direction:column;gap:2px'],
+  ['.wps-tn span', 'font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--wps-muted)'],
+  ['.wps-tn strong', 'font-size:22px;letter-spacing:.02em'],
+  ['.wps-tn small', 'color:var(--wps-muted)'],
+  ['.wps-actions', 'display:flex;align-items:center;gap:8px;flex-wrap:wrap'],
+  ['.wps-btn', 'display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--wps-field-border);border-radius:var(--wps-radius);background:var(--theme-elevation-0);color:var(--wps-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;align-self:flex-start'],
+  ['.wps-btn:hover', 'border-color:var(--theme-elevation-500)'],
+  ['.wps-btn:disabled', 'opacity:.55;cursor:default'],
+  ['.wps-primary', 'background:var(--wps-accent);border-color:var(--wps-accent);color:var(--wps-on-accent)'],
+  ['.wps-danger', 'border-color:var(--wps-danger);color:var(--wps-danger)'],
+  ['.wps-mail', 'display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--wps-border)'],
+  ['.wps-mail p', 'margin:0'],
+  ['.wps-row', 'display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end'],
+  ['.wps-row>label', 'flex:1 1 180px'],
+  ['.wps-row>label.wps-narrow', 'flex:0 1 110px'],
+  ['.wps label', 'display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600'],
+  ['.wps label small', 'font-weight:400;color:var(--wps-muted)'],
+  ['.wps label.wps-check', 'flex-direction:row;align-items:center;gap:8px;font-weight:400;flex:0 1 auto'],
+  ['.wps input:not([type=checkbox]),.wps select', 'padding:8px 10px;border:1px solid var(--wps-field-border);border-radius:var(--wps-radius);background:var(--wps-field-bg);color:var(--wps-text);font:inherit;font-weight:400;width:100%'],
+  ['.wps input[readonly]', 'opacity:.7'],
+  ['.wps-services', 'display:flex;flex-direction:column;gap:6px'],
+  ['.wps code', 'font-size:12px;padding:1px 5px;border-radius:3px;background:var(--theme-elevation-100)'],
+  ['.wps-addr', 'border:1px solid var(--wps-border);border-radius:var(--wps-radius);padding:10px 12px'],
+  ['.wps-addr summary', 'cursor:pointer'],
+  ['.wps-addr[open] summary', 'margin-bottom:12px'],
+  ['.wps-addr .wps-row', 'margin-bottom:10px'],
+]
+const CSS = RULES.map(([selector, rules]) => `${selector}{${rules}}`).join('\n')
 
 type Tone = 'ok' | 'err' | 'info'
 
-export function PostaPanel() {
+export type PostaPanelProps = {
+  /** Extra class on the root element. */
+  className?: string
+  /** false drops the built-in stylesheet. */
+  styles?: boolean
+}
+
+export function PostaPanel({ className, styles }: PostaPanelProps = {}) {
   const { id, collectionSlug } = useDocumentInfo()
   const { config } = useConfig()
   const { i18n } = useTranslation()
@@ -299,8 +318,8 @@ export function PostaPanel() {
   if (!id) return null
 
   const shell = (children: React.ReactNode) => (
-    <section className="wps">
-      <style>{CSS}</style>
+    <section className={className ? `wps ${className}` : 'wps'}>
+      {styles !== false && <style>{CSS}</style>}
       {children}
     </section>
   )
@@ -318,16 +337,24 @@ export function PostaPanel() {
   const p = state.posta ?? {}
   const hasParcel = Boolean(state.trackingNumber) && p.status === 'ok'
   const fmt = String(data.labelFormat || 'a5')
+  const recipient: string = data.defaults?.addressee?.email ?? ''
   const today = new Date().toISOString().slice(0, 10)
   const head = (
     <div className="wps-head">
       <h4>{t.title}</h4>
       {data.configured && data.test && <span className="wps-badge">{t.testServer}</span>}
-      {data.configured && (
-        <a className="wps-link" href={`${base}/posta/popis?date=${today}`} target="_blank" rel="noreferrer">
-          {t.popisToday}
-        </a>
-      )}
+      <span className="wps-head-links">
+        {data.canPreviewEmail && (
+          <a className="wps-link" href={`${api}/email-preview`} target="_blank" rel="noreferrer">
+            {t.emailPreview}
+          </a>
+        )}
+        {data.configured && (
+          <a className="wps-link" href={`${base}/posta/popis?date=${today}`} target="_blank" rel="noreferrer">
+            {t.popisToday}
+          </a>
+        )}
+      </span>
     </div>
   )
   const note = msg && <div className={`wps-msg wps-msg-${msg.tone}`}>{msg.text}</div>
@@ -379,7 +406,8 @@ export function PostaPanel() {
             <div className="wps-mail">
               {state.trackingEmailSentAt ? (
                 <p>
-                  {t.sentOn} {when(state.trackingEmailSentAt)}.
+                  {t.sentOn} {when(state.trackingEmailSentAt)}
+                  {recipient ? ` ${t.to} ${recipient}` : ''}.
                 </p>
               ) : (
                 <p className="wps-mut">{t.notSent}</p>
@@ -390,11 +418,12 @@ export function PostaPanel() {
                 disabled={!!busy}
                 onClick={() =>
                   (!state.trackingEmailSentAt || window.confirm(t.resendConfirm)) &&
-                  act('mail', `${api}/send-tracking`, { method: 'POST' }, t.mailSent)
+                  act('mail', `${api}/send-tracking`, { method: 'POST' }, data.trackingSentMessage || t.mailSent)
                 }
               >
                 {busy === 'mail' ? t.sending : state.trackingEmailSentAt ? t.resend : t.send}
               </button>
+              {data.trackingNote && <p className="wps-mut">{data.trackingNote}</p>}
             </div>
           )}
           <button

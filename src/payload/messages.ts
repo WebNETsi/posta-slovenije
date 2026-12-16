@@ -24,6 +24,7 @@ const M = {
   noneThatDay: { sl: 'Za {n} ni oddanih pošiljk.', en: 'No shipments were submitted on {n}.' },
   noTracking: { sl: 'Naročilo še nima številke za sledenje.', en: 'The order has no tracking number yet.' },
   noSendTracking: { sl: 'Pošiljanje številke za sledenje ni nastavljeno.', en: 'Sending the tracking number is not set up.' },
+  noRecipient: { sl: 'Naročilo nima e-pošte kupca.', en: 'The order has no customer e-mail.' },
   mailFailed: { sl: 'E-pošte ni bilo mogoče poslati: {n}', en: 'The e-mail could not be sent: {n}' },
 } as const
 

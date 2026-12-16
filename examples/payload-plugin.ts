@@ -36,16 +36,30 @@ export const posta = postaPlugin({
     }
   },
 
-  // Optional: adds the "send tracking number" button to the panel.
-  sendTracking: async ({ order, req, trackingNumber, trackingUrl }) => {
-    await req.payload.sendEmail({
-      to: order.email,
-      subject: `Vaša pošiljka je na poti (${trackingNumber})`,
-      html: `<p>Paket smo predali Pošti Slovenije.</p><p><a href="${trackingUrl}">Sledi pošiljki ${trackingNumber}</a></p>`,
-    })
+  // Optional: the plugin sends the tracking e-mail (sl / en / de / hr / sr / mk) in your branding,
+  // and the panel gets a "send tracking number" button and an e-mail preview.
+  email: {
+    brand: {
+      name: 'Moja trgovina',
+      logoUrl: 'https://moja-trgovina.si/logo-email.png',
+      url: 'https://moja-trgovina.si',
+      supportEmail: 'info@moja-trgovina.si',
+      colors: { primary: '#e30613', onPrimary: '#ffffff', header: '#111111' },
+      fontFamily: 'Inter, Arial, sans-serif',
+      footer: ['Moja trgovina d.o.o.', 'Testna ulica 1, 1000 Ljubljana'],
+    },
+    replyTo: 'info@moja-trgovina.si',
+    locale: ({ order }) => order.locale ?? 'sl',
+    orderNumber: ({ order }) => order.orderNumber ?? order.id,
+    texts: { sl: { button: 'Kje je moj paket?' } },
     // Extra order fields to save together with trackingEmailSentAt:
-    return order.status === 'paid' ? { status: 'shipped' } : undefined
+    afterSend: ({ order }) => (order.status === 'paid' ? { status: 'shipped' } : undefined),
+    // Or replace the template entirely:
+    // render: async (ctx) => ({ subject: '…', html: await myTemplate(ctx) }),
   },
+
+  // Style the panel from your admin CSS: .my-posta.wps { --wps-accent: #e30613 }
+  panel: { className: 'my-posta' },
 
   hooks: {
     // Throw to stop a submission with a message for the staff.

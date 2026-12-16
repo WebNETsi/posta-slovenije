@@ -21,6 +21,9 @@ export const postaPlugin =
   (incoming: Config): Config => {
     if (options.disabled) return incoming
     if (typeof options?.mapOrder !== 'function') throw new Error('@webnet/posta-slovenije: postaPlugin needs a mapOrder function.')
+    if (options.email && !options.email.brand && !options.email.render) {
+      throw new Error('@webnet/posta-slovenije: the "email" option needs a "brand" (for the built-in template) or a "render" function.')
+    }
     const o = resolveOptions(options)
     const collections = incoming.collections ?? []
     if (!collections.some((c) => c.slug === o.collection)) {
@@ -36,10 +39,10 @@ export const postaPlugin =
           const F = o.fields
           if (!hasField(fields, F.trackingNumber)) fields.push(trackingNumberField(F.trackingNumber))
           if (!hasField(fields, F.trackingUrl)) fields.push(trackingUrlField(F.trackingUrl))
-          if (o.sendTracking && !hasField(fields, F.trackingEmailSentAt)) fields.push(trackingEmailSentAtField(F.trackingEmailSentAt))
+          if ((o.sendTracking || o.email) && !hasField(fields, F.trackingEmailSentAt)) fields.push(trackingEmailSentAtField(F.trackingEmailSentAt))
           if (!hasField(fields, F.group)) fields.push(postaGroupField(F.group))
         }
-        if (o.panel && !hasField(fields, 'postaPanel')) fields.unshift(postaPanelField())
+        if (o.panel && !hasField(fields, 'postaPanel')) fields.unshift(postaPanelField('postaPanel', o.panelOptions))
         return {
           ...c,
           fields,

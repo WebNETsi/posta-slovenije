@@ -18,11 +18,12 @@ src/
   shipment.ts       eOddajaData builder, validation, parcel types and services
   labels.ts         A5 / A6 / A4 label PDFs
   workflow.ts       createShipment, refreshShipment, cancelShipment
+  email.ts          buildTrackingEmail — the brandable tracking e-mail
   errors.ts         PostaError
   payload/
     index.ts        plugin entry          → @webnet/posta-slovenije/payload
     plugin.ts       postaPlugin
-    endpoints.ts    the seven endpoints
+    endpoints.ts    the endpoints
     fields.ts       field definitions, hasField
     messages.ts     staff-facing strings (sl / en)
     types.ts        plugin options
@@ -30,6 +31,7 @@ src/
   cli/index.ts      posta-slovenije check | test
 test/
   core.test.ts      client against a fake service, builder, labels
+  email.test.ts     the tracking e-mail: languages, branding, escaping
   payload.test.ts   plugin config and endpoints against an in-memory Payload
   panel.test.tsx    the panel in jsdom
   fixtures/golden.json   output of the ORIGINAL in-house builder — the parity test compares against it
@@ -50,8 +52,8 @@ Projects install this straight from git. pnpm does not run build scripts of depe
 
 1. Update `CHANGELOG.md` and the version in `package.json`.
 2. `npm run check`
-3. Commit (source + `dist/`), then tag: `git tag v1.0.1 && git push --follow-tags`.
-4. In each project: `pnpm add "git+https://github.com/WebNETsi/posta-slovenije.git#v1.0.1"`.
+3. Commit (source + `dist/`), then tag: `git tag v1.1.1 && git push --follow-tags`.
+4. In each project: `pnpm add "git+https://github.com/WebNETsi/posta-slovenije.git#v1.1.1"`.
 
 Projects pin a tag, so nothing changes under them until they bump it. Use semver: a change to a function signature, an endpoint's response or a field name is a major version.
 

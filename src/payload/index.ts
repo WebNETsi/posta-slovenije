@@ -16,4 +16,13 @@ export {
   trackingNumberField,
   trackingUrlField,
 } from './fields'
-export type { HookArgs, HookResult, OrderShipment, PostaFieldNames, PostaPluginOptions } from './types'
+export type {
+  HookArgs,
+  HookResult,
+  OrderShipment,
+  PostaEmailOptions,
+  PostaFieldNames,
+  PostaPanelOptions,
+  PostaPluginOptions,
+  TrackingEmailContext,
+} from './types'

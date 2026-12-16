@@ -1,6 +1,6 @@
 import * as payload from 'payload';
 import { PayloadRequest, Plugin, Field } from 'payload';
-import { PostaConfig, Addressee, ShipmentInput, ShipmentResult } from '../index.js';
+import { PostaConfig, Addressee, EmailBrand, TrackingEmailTextOverrides, ShipmentInput, ShipmentResult } from '../index.js';
 
 type Doc = Record<string, any>;
 /** What `mapOrder` tells the plugin about an order. Everything is a default the staff can still change in the form. */
@@ -27,6 +27,75 @@ type OrderShipment = {
     weightNote?: string;
     /** True when the customer chose to pay on delivery — the form then reminds staff if COD is unticked. */
     payOnDelivery?: boolean;
+    /** A note under the "send tracking number" button, e.g. what happens to the order status. */
+    trackingNote?: string;
+    /** Shown after the tracking e-mail was sent, instead of the plain "E-mail sent." */
+    trackingSentMessage?: string;
+};
+/** What a custom e-mail template receives. */
+type TrackingEmailContext = HookArgs & {
+    trackingNumber: string;
+    trackingUrl: string;
+    /** Language the e-mail should be in (from `email.locale`, else the order's `locale` field, else 'sl'). */
+    locale: string;
+    brand: EmailBrand;
+    /** Cash on delivery stored with the shipment (0 when none). */
+    codAmount: number;
+    orderNumber: string | number;
+    /** True when rendering the preview, not sending. */
+    preview: boolean;
+};
+type PostaEmailOptions = {
+    /**
+     * Look of the built-in template: logo, colours, font, footer. May depend on
+     * the order (one brand per language / domain). Required unless you `render`
+     * the e-mail yourself.
+     */
+    brand?: EmailBrand | ((args: {
+        order: Doc;
+        req: PayloadRequest;
+        locale: string;
+    }) => EmailBrand | Promise<EmailBrand>);
+    /** Recipient. Default: the order's `email` field. */
+    to?: (args: {
+        order: Doc;
+        req: PayloadRequest;
+    }) => string | undefined | null;
+    /** Language of the e-mail. Default: the order's `locale` field, else 'sl'. */
+    locale?: (args: {
+        order: Doc;
+        req: PayloadRequest;
+    }) => string | undefined | null;
+    /** Number shown as "Order #…". Default: the order id. */
+    orderNumber?: (args: {
+        order: Doc;
+    }) => string | number;
+    /** Change or add texts per language: `{ sl: { heading: '…' } }`. */
+    texts?: TrackingEmailTextOverrides;
+    from?: string;
+    replyTo?: string;
+    bcc?: string | string[];
+    /**
+     * Replace the built-in template with your own HTML. Everything else (recipient,
+     * sending, preview, `trackingEmailSentAt`) stays with the plugin.
+     */
+    render?: (ctx: TrackingEmailContext) => {
+        subject: string;
+        html: string;
+        text?: string;
+    } | Promise<{
+        subject: string;
+        html: string;
+        text?: string;
+    }>;
+    /** After the e-mail went out. Return extra order fields (e.g. `{ status: 'shipped' }`) to save them. */
+    afterSend?: (ctx: TrackingEmailContext) => HookResult;
+};
+type PostaPanelOptions = {
+    /** Extra class on the panel's root element, for your admin CSS. */
+    className?: string;
+    /** Set false to drop the built-in stylesheet entirely and style the `wps-*` classes yourself. Default true. */
+    styles?: boolean;
 };
 type HookArgs = {
     order: Doc;
@@ -70,12 +139,20 @@ type PostaPluginOptions = {
     fields?: Partial<PostaFieldNames>;
     /** Add the fields that are missing from the collection. Default true. */
     addFields?: boolean;
-    /** Add the admin panel above the order's fields. Default true; set false and place `postaPanelField()` yourself. */
-    panel?: boolean;
+    /** Add the admin panel above the order's fields. Default true; set false and place `postaPanelField()` yourself. An object themes it. */
+    panel?: boolean | PostaPanelOptions;
     /**
-     * Send the tracking number to the customer. When given, the panel shows the
-     * "send tracking number" button; the time is stored in `trackingEmailSentAt`.
-     * Return extra order fields (e.g. `{ status: 'shipped' }`) to save them too.
+     * Let the plugin send the tracking e-mail: a built-in, brandable template in
+     * sl / en / de / hr / sr / mk, or your own HTML through `render`. Sent with
+     * Payload's e-mail adapter. Adds the "send tracking number" button and an
+     * e-mail preview to the panel.
+     */
+    email?: PostaEmailOptions;
+    /**
+     * Send the tracking number yourself, bypassing `email` altogether (another
+     * mailer, SMS, …). When given, the panel shows the "send tracking number"
+     * button; the time is stored in `trackingEmailSentAt`. Return extra order
+     * fields (e.g. `{ status: 'shipped' }`) to save them too.
      */
     sendTracking?: (args: HookArgs & {
         trackingNumber: string;
@@ -103,8 +180,10 @@ type PostaPluginOptions = {
     /** Leave the collection untouched (e.g. in an environment without Pošta). */
     disabled?: boolean;
 };
-type ResolvedOptions = Required<Pick<PostaPluginOptions, 'collection' | 'mapOrder' | 'addFields' | 'panel' | 'updateContext' | 'locale'>> & Pick<PostaPluginOptions, 'config' | 'access' | 'sendTracking' | 'hooks'> & {
+type ResolvedOptions = Required<Pick<PostaPluginOptions, 'collection' | 'mapOrder' | 'addFields' | 'updateContext' | 'locale'>> & Pick<PostaPluginOptions, 'config' | 'access' | 'sendTracking' | 'hooks' | 'email'> & {
     fields: PostaFieldNames;
+    panel: boolean;
+    panelOptions: PostaPanelOptions;
 };
 
 /**
@@ -132,7 +211,7 @@ declare const postaFields: (names?: Partial<PostaFieldNames>, opts?: {
     sendTracking?: boolean;
 }) => Field[];
 /** The admin panel as a UI field — for placing it yourself with `panel: false`. */
-declare const postaPanelField: (name?: string) => Field;
+declare const postaPanelField: (name?: string, options?: PostaPanelOptions) => Field;
 /**
  * Is a field called `name` already at the document's top level? Looks through
  * the containers that do not nest data: rows, collapsibles and unnamed tabs.
@@ -142,4 +221,4 @@ declare function hasField(fields: Field[], name: string): boolean;
 /** The plugin's endpoints on their own — for wiring them into a collection by hand. Takes the same options as `postaPlugin`. */
 declare const postaEndpoints: (options: PostaPluginOptions) => payload.Endpoint[];
 
-export { type HookArgs, type HookResult, type OrderShipment, PANEL_COMPONENT, type PostaFieldNames, type PostaPluginOptions, hasField, postaEndpoints, postaFields, postaGroupField, postaPanelField, postaPlugin, resolveConfig, trackingEmailSentAtField, trackingNumberField, trackingUrlField };
+export { type HookArgs, type HookResult, type OrderShipment, PANEL_COMPONENT, type PostaEmailOptions, type PostaFieldNames, type PostaPanelOptions, type PostaPluginOptions, type TrackingEmailContext, hasField, postaEndpoints, postaFields, postaGroupField, postaPanelField, postaPlugin, resolveConfig, trackingEmailSentAtField, trackingNumberField, trackingUrlField };

@@ -151,4 +151,31 @@ describe('PostaPanel', () => {
     expect(text()).toContain('Shipment · Pošta Slovenije')
     expect(button('Create shipment and label')).toBeTruthy()
   })
+
+  it('theming: extra class, optional stylesheet, e-mail preview link and notes from the server', async () => {
+    const state = { id: 7, trackingNumber: 'CE1SI', trackingUrl: '', trackingEmailSentAt: '2026-11-10T10:00:00.000Z', posta: { status: 'ok', guid: 'G', parcelType: 133, weightGrams: 100 } }
+    const data = summary({ state, canSendTracking: true, canPreviewEmail: true, trackingNote: 'Status se nastavi sam.', trackingSentMessage: 'Poslano, naročilo je odposlano.' })
+    requests.length = 0
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      requests.push({ url, init })
+      return new Response(JSON.stringify(init?.method === 'POST' ? { ok: true } : data), { status: 200 })
+    })
+    vi.stubGlobal('confirm', () => true)
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    await act(async () => {
+      root.render(<PostaPanel className="ao-posta" styles={false} />)
+    })
+    await act(async () => {})
+    expect(host.querySelector('section')!.className).toBe('wps ao-posta')
+    expect(host.querySelector('style')).toBeNull()
+    expect([...host.querySelectorAll('a.wps-link')].map((a) => a.getAttribute('href'))[0]).toBe('/api/orders/7/posta/email-preview')
+    expect(text()).toContain('Status se nastavi sam.')
+    expect(text()).toContain('na janez@example.com')
+    await act(async () => {
+      button('Pošlji ponovno').click()
+    })
+    expect(text()).toContain('Poslano, naročilo je odposlano.')
+  })
 })

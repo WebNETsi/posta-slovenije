@@ -10,6 +10,8 @@ var T = {
     title: "Po\u0161iljka \xB7 Po\u0161ta Slovenije",
     testServer: "testni stre\u017Enik",
     popisToday: "Popis oddanih po\u0161iljk danes \u2197",
+    emailPreview: "Predogled e-po\u0161te \u2197",
+    to: "na",
     loading: "Nalagam po\u0161iljko \u2026",
     loadFailed: "Podatkov o po\u0161iljki ni bilo mogo\u010De nalo\u017Eiti:",
     notConfigured: "Po\u0161ta ni nastavljena \u2014 v .env vpi\u0161ite POSTA_USER, POSTA_PASS, POSTA_KOMITENT_ID in POSTA_POGODBA_ID.",
@@ -72,6 +74,8 @@ var T = {
     title: "Shipment \xB7 Po\u0161ta Slovenije",
     testServer: "test server",
     popisToday: "Today\u2019s handover list (popis) \u2197",
+    emailPreview: "E-mail preview \u2197",
+    to: "to",
     loading: "Loading the shipment \u2026",
     loadFailed: "The shipment data could not be loaded:",
     notConfigured: "Po\u0161ta is not configured \u2014 set POSTA_USER, POSTA_PASS, POSTA_KOMITENT_ID and POSTA_POGODBA_ID in .env.",
@@ -131,48 +135,49 @@ var T = {
     sameDay: "Submit the data on the day you hand the parcel to Po\u0161ta."
   }
 };
-var CSS = `
-.wps{margin:0 0 28px;padding:18px 20px;border:1px solid var(--theme-elevation-150);border-radius:4px;background:var(--theme-elevation-50);display:flex;flex-direction:column;gap:14px;font-size:14px}
-.wps h4{margin:0;font-size:16px;font-weight:700}
-.wps-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.wps-head a{margin-left:auto}
-.wps-link{color:inherit;text-decoration:underline;font-size:13px}
-.wps-badge{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--theme-warning-150,#fde9c0);color:var(--theme-warning-800,#7a4b00)}
-.wps-msg{padding:10px 12px;border-radius:4px;border:1px solid var(--theme-elevation-200)}
-.wps-msg-ok{border-color:var(--theme-success-400,#3fa873);background:var(--theme-success-100,#e3f6ec)}
-.wps-msg-err{border-color:var(--theme-error-400,#d9534f);background:var(--theme-error-100,#fbe6e5)}
-.wps-msg-info{border-color:var(--theme-warning-400,#e0a030);background:var(--theme-warning-100,#fdf3dc)}
-.wps-mut{margin:0;color:var(--theme-elevation-600);font-size:13px}
-.wps-warn{color:var(--theme-error-500,#c9302c)}
-.wps-parcel,.wps-form{display:flex;flex-direction:column;gap:12px}
-.wps-tn{display:flex;flex-direction:column;gap:2px}
-.wps-tn span{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--theme-elevation-600)}
-.wps-tn strong{font-size:22px;letter-spacing:.02em}
-.wps-tn small{color:var(--theme-elevation-600)}
-.wps-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.wps-btn{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--theme-elevation-250);border-radius:4px;background:var(--theme-elevation-0);color:var(--theme-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;align-self:flex-start}
-.wps-btn:hover{border-color:var(--theme-elevation-500)}
-.wps-btn:disabled{opacity:.55;cursor:default}
-.wps-primary{background:var(--theme-elevation-900);border-color:var(--theme-elevation-900);color:var(--theme-elevation-0)}
-.wps-danger{border-color:var(--theme-error-400,#d9534f);color:var(--theme-error-500,#c9302c)}
-.wps-mail{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--theme-elevation-150)}
-.wps-mail p{margin:0}
-.wps-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-.wps-row>label{flex:1 1 180px}
-.wps-row>label.wps-narrow{flex:0 1 110px}
-.wps label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
-.wps label small{font-weight:400;color:var(--theme-elevation-600)}
-.wps label.wps-check{flex-direction:row;align-items:center;gap:8px;font-weight:400;flex:0 1 auto}
-.wps input:not([type=checkbox]),.wps select{padding:8px 10px;border:1px solid var(--theme-elevation-250);border-radius:4px;background:var(--theme-input-bg,var(--theme-elevation-0));color:var(--theme-text);font:inherit;font-weight:400;width:100%}
-.wps input[readonly]{opacity:.7}
-.wps-services{display:flex;flex-direction:column;gap:6px}
-.wps code{font-size:12px;padding:1px 5px;border-radius:3px;background:var(--theme-elevation-100)}
-.wps-addr{border:1px solid var(--theme-elevation-150);border-radius:4px;padding:10px 12px}
-.wps-addr summary{cursor:pointer}
-.wps-addr[open] summary{margin-bottom:12px}
-.wps-addr .wps-row{margin-bottom:10px}
-`;
-function PostaPanel() {
+var RULES = [
+  [".wps", "--wps-bg:var(--theme-elevation-50);--wps-border:var(--theme-elevation-150);--wps-radius:4px;--wps-text:var(--theme-text);--wps-muted:var(--theme-elevation-600);--wps-accent:var(--theme-elevation-900);--wps-on-accent:var(--theme-elevation-0);--wps-danger:var(--theme-error-500,#c9302c);--wps-field-bg:var(--theme-input-bg,var(--theme-elevation-0));--wps-field-border:var(--theme-elevation-250);--wps-font:inherit;margin:0 0 28px;padding:18px 20px;border:1px solid var(--wps-border);border-radius:var(--wps-radius);background:var(--wps-bg);color:var(--wps-text);font-family:var(--wps-font);display:flex;flex-direction:column;gap:14px;font-size:14px"],
+  [".wps h4", "margin:0;font-size:16px;font-weight:700"],
+  [".wps-head", "display:flex;align-items:center;gap:12px;flex-wrap:wrap"],
+  [".wps-head-links", "margin-left:auto;display:flex;gap:14px;flex-wrap:wrap"],
+  [".wps-link", "color:inherit;text-decoration:underline;font-size:13px"],
+  [".wps-badge", "padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--theme-warning-150,#fde9c0);color:var(--theme-warning-800,#7a4b00)"],
+  [".wps-msg", "padding:10px 12px;border-radius:var(--wps-radius);border:1px solid var(--theme-elevation-200)"],
+  [".wps-msg-ok", "border-color:var(--theme-success-400,#3fa873);background:var(--theme-success-100,#e3f6ec)"],
+  [".wps-msg-err", "border-color:var(--theme-error-400,#d9534f);background:var(--theme-error-100,#fbe6e5)"],
+  [".wps-msg-info", "border-color:var(--theme-warning-400,#e0a030);background:var(--theme-warning-100,#fdf3dc)"],
+  [".wps-mut", "margin:0;color:var(--wps-muted);font-size:13px"],
+  [".wps-warn", "color:var(--wps-danger)"],
+  [".wps-parcel,.wps-form", "display:flex;flex-direction:column;gap:12px"],
+  [".wps-tn", "display:flex;flex-direction:column;gap:2px"],
+  [".wps-tn span", "font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--wps-muted)"],
+  [".wps-tn strong", "font-size:22px;letter-spacing:.02em"],
+  [".wps-tn small", "color:var(--wps-muted)"],
+  [".wps-actions", "display:flex;align-items:center;gap:8px;flex-wrap:wrap"],
+  [".wps-btn", "display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--wps-field-border);border-radius:var(--wps-radius);background:var(--theme-elevation-0);color:var(--wps-text);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;align-self:flex-start"],
+  [".wps-btn:hover", "border-color:var(--theme-elevation-500)"],
+  [".wps-btn:disabled", "opacity:.55;cursor:default"],
+  [".wps-primary", "background:var(--wps-accent);border-color:var(--wps-accent);color:var(--wps-on-accent)"],
+  [".wps-danger", "border-color:var(--wps-danger);color:var(--wps-danger)"],
+  [".wps-mail", "display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--wps-border)"],
+  [".wps-mail p", "margin:0"],
+  [".wps-row", "display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end"],
+  [".wps-row>label", "flex:1 1 180px"],
+  [".wps-row>label.wps-narrow", "flex:0 1 110px"],
+  [".wps label", "display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600"],
+  [".wps label small", "font-weight:400;color:var(--wps-muted)"],
+  [".wps label.wps-check", "flex-direction:row;align-items:center;gap:8px;font-weight:400;flex:0 1 auto"],
+  [".wps input:not([type=checkbox]),.wps select", "padding:8px 10px;border:1px solid var(--wps-field-border);border-radius:var(--wps-radius);background:var(--wps-field-bg);color:var(--wps-text);font:inherit;font-weight:400;width:100%"],
+  [".wps input[readonly]", "opacity:.7"],
+  [".wps-services", "display:flex;flex-direction:column;gap:6px"],
+  [".wps code", "font-size:12px;padding:1px 5px;border-radius:3px;background:var(--theme-elevation-100)"],
+  [".wps-addr", "border:1px solid var(--wps-border);border-radius:var(--wps-radius);padding:10px 12px"],
+  [".wps-addr summary", "cursor:pointer"],
+  [".wps-addr[open] summary", "margin-bottom:12px"],
+  [".wps-addr .wps-row", "margin-bottom:10px"]
+];
+var CSS = RULES.map(([selector, rules]) => `${selector}{${rules}}`).join("\n");
+function PostaPanel({ className, styles } = {}) {
   const { id, collectionSlug } = useDocumentInfo();
   const { config } = useConfig();
   const { i18n } = useTranslation();
@@ -268,8 +273,8 @@ function PostaPanel() {
   const types = data?.types ?? [];
   const chosenType = useMemo(() => types.find((x) => x.id === Number(form?.parcelType)), [types, form?.parcelType]);
   if (!id) return null;
-  const shell = (children) => /* @__PURE__ */ jsxs("section", { className: "wps", children: [
-    /* @__PURE__ */ jsx("style", { children: CSS }),
+  const shell = (children) => /* @__PURE__ */ jsxs("section", { className: className ? `wps ${className}` : "wps", children: [
+    styles !== false && /* @__PURE__ */ jsx("style", { children: CSS }),
     children
   ] });
   if (loadError) {
@@ -286,11 +291,15 @@ function PostaPanel() {
   const p = state.posta ?? {};
   const hasParcel = Boolean(state.trackingNumber) && p.status === "ok";
   const fmt = String(data.labelFormat || "a5");
+  const recipient = data.defaults?.addressee?.email ?? "";
   const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   const head = /* @__PURE__ */ jsxs("div", { className: "wps-head", children: [
     /* @__PURE__ */ jsx("h4", { children: t.title }),
     data.configured && data.test && /* @__PURE__ */ jsx("span", { className: "wps-badge", children: t.testServer }),
-    data.configured && /* @__PURE__ */ jsx("a", { className: "wps-link", href: `${base}/posta/popis?date=${today}`, target: "_blank", rel: "noreferrer", children: t.popisToday })
+    /* @__PURE__ */ jsxs("span", { className: "wps-head-links", children: [
+      data.canPreviewEmail && /* @__PURE__ */ jsx("a", { className: "wps-link", href: `${api}/email-preview`, target: "_blank", rel: "noreferrer", children: t.emailPreview }),
+      data.configured && /* @__PURE__ */ jsx("a", { className: "wps-link", href: `${base}/posta/popis?date=${today}`, target: "_blank", rel: "noreferrer", children: t.popisToday })
+    ] })
   ] });
   const note = msg && /* @__PURE__ */ jsx("div", { className: `wps-msg wps-msg-${msg.tone}`, children: msg.text });
   if (!data.configured) {
@@ -335,6 +344,7 @@ function PostaPanel() {
               t.sentOn,
               " ",
               when(state.trackingEmailSentAt),
+              recipient ? ` ${t.to} ${recipient}` : "",
               "."
             ] }) : /* @__PURE__ */ jsx("p", { className: "wps-mut", children: t.notSent }),
             /* @__PURE__ */ jsx(
@@ -343,10 +353,11 @@ function PostaPanel() {
                 type: "button",
                 className: `wps-btn ${state.trackingEmailSentAt ? "" : "wps-primary"}`,
                 disabled: !!busy,
-                onClick: () => (!state.trackingEmailSentAt || window.confirm(t.resendConfirm)) && act("mail", `${api}/send-tracking`, { method: "POST" }, t.mailSent),
+                onClick: () => (!state.trackingEmailSentAt || window.confirm(t.resendConfirm)) && act("mail", `${api}/send-tracking`, { method: "POST" }, data.trackingSentMessage || t.mailSent),
                 children: busy === "mail" ? t.sending : state.trackingEmailSentAt ? t.resend : t.send
               }
-            )
+            ),
+            data.trackingNote && /* @__PURE__ */ jsx("p", { className: "wps-mut", children: data.trackingNote })
           ] }),
           /* @__PURE__ */ jsx(
             "button",

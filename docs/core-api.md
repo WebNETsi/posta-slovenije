@@ -17,6 +17,7 @@ Everything is a plain async function that takes a [`PostaConfig`](configuration.
 | Get the day's handover list | `getPopis(cfg, guid, '2026-11-10')` |
 | Check the data before sending | `validateShipment(input)` |
 | Build the customer's tracking link | `trackingUrl(trackingNumber)` |
+| Build a branded tracking e-mail | `buildTrackingEmail({ brand, trackingNumber, … })` |
 
 Keep the **guid** of every submission with the order. Labels, storno and the popis all need it.
 
@@ -132,6 +133,31 @@ The popis oddanih pošiljk as a PDF. Pošta ties it to a submission: pass the gu
 ### `getDocument(cfg, guid, data, { paperSize? })`
 
 The raw `R_GetDocument` call behind both of the above.
+
+## Tracking e-mail
+
+### `buildTrackingEmail(input)` → `{ subject, html, text, locale }`
+
+The "your parcel is on its way" e-mail, with no dependency on any mailer or framework — send the result with whatever the project uses.
+
+```ts
+const mail = buildTrackingEmail({
+  brand: { name: 'Moja trgovina', logoUrl: 'https://…/logo.png', colors: { primary: '#e30613' }, supportEmail: 'info@…' },
+  trackingNumber: shipment.trackingNumber!,
+  trackingUrl: shipment.trackingUrl,   // default: Pošta's public tracking link
+  orderNumber: 1024,
+  locale: 'sl',                        // sl | en | de | hr | sr | mk; others fall back to English
+  codAmount: 59.9,                     // adds the cash-on-delivery line
+  texts: { sl: { heading: 'Paket je na poti' } },
+})
+await mailer.send({ to, subject: mail.subject, html: mail.html, text: mail.text })
+```
+
+- `EmailBrand` — `name` (required), `logoUrl`, `logoWidth`, `url`, `supportEmail`, `colors` (`primary`, `onPrimary`, `text`, `muted`, `background`, `card`, `border`, `header`, `onHeader`), `fontFamily`, `radius`, `footer`.
+- `TRACKING_EMAIL_TEXTS` holds the built-in wording per language; `TRACKING_EMAIL_LOCALES` lists the languages; `trackingEmailLocale(code)` tells which one a code resolves to.
+- The HTML is table-based with inline styles, for mail clients. Values are escaped; only `http(s)` links and plain CSS values are let through.
+
+The Payload plugin uses this for its `email` option — see [payload-plugin.md](payload-plugin.md#tracking-e-mail).
 
 ## Raw client
 

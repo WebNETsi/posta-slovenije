@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest } from 'payload'
 import {
   buildRecord,
+  buildTrackingEmail,
   configFromEnv,
   deleteParcel,
   getGuid,
@@ -13,6 +14,7 @@ import {
   postData,
   PostaError,
   suggestParcelType,
+  trackingUrl,
   validateShipment,
   waitForStatus,
   type MessageLocale,
@@ -21,7 +23,7 @@ import {
   type ShipmentResult,
 } from '../index'
 import { localeOf, msg } from './messages'
-import type { Doc, ResolvedOptions } from './types'
+import type { Doc, ResolvedOptions, TrackingEmailContext } from './types'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -33,7 +35,8 @@ import type { Doc, ResolvedOptions } from './types'
  *   POST /:id/posta/refresh         ask Pošta again when processing took longer than the wait
  *   GET  /:id/posta/label           the paketna spremnica PDF (?format=a5 | a6 | a4)
  *   POST /:id/posta/cancel          storno of the parcel's e-data
- *   POST /:id/posta/send-tracking   e-mail the tracking number (only with `sendTracking`)
+ *   POST /:id/posta/send-tracking   e-mail the tracking number (only with `email` or `sendTracking`)
+ *   GET  /:id/posta/email-preview   the tracking e-mail as an HTML page (only with `email`; ?locale=xx)
  *   GET  /posta/popis               popis oddanih pošiljk for a day (?date=YYYY-MM-DD)
  */
 
@@ -166,7 +169,9 @@ export function createEndpoints(o: ResolvedOptions): Endpoint[] {
           trackingEmailSentAt: order[F.trackingEmailSentAt] ?? null,
           posta: order[F.group] ?? null,
         }
-        if (!cfg) return json({ configured: false, test: true, state, canSendTracking: Boolean(o.sendTracking) })
+        const canSendTracking = Boolean(o.sendTracking || o.email)
+        const canPreviewEmail = Boolean(o.email && !o.sendTracking)
+        if (!cfg) return json({ configured: false, test: true, state, canSendTracking, canPreviewEmail })
 
         const m = await o.mapOrder({ order, req })
         const a = m.addressee ?? {}
@@ -176,7 +181,10 @@ export function createEndpoints(o: ResolvedOptions): Endpoint[] {
           configured: true,
           test: cfg.test,
           state,
-          canSendTracking: Boolean(o.sendTracking),
+          canSendTracking,
+          canPreviewEmail,
+          trackingNote: m.trackingNote ?? '',
+          trackingSentMessage: m.trackingSentMessage ?? '',
           labelFormat: cfg.labelFormat,
           types: [
             ...Object.entries(PARCEL_TYPES).map(([id, t]) => ({ id: Number(id), label: t.label, maxGrams: t.maxGrams, domestic: true })),
@@ -406,6 +414,94 @@ export function createEndpoints(o: ResolvedOptions): Endpoint[] {
       },
     },
   ]
+
+  /** Everything a template needs for this order. */
+  const emailContext = async (req: PayloadRequest, order: Doc, cfg: PostaConfig, preview: boolean, localeOverride?: string | null): Promise<TrackingEmailContext> => {
+    const e = o.email!
+    const number = String(order[F.trackingNumber] || '') || (preview ? 'CE123456789SI' : '')
+    const locale = String(localeOverride || e.locale?.({ order, req }) || order.locale || 'sl')
+    return {
+      order,
+      req,
+      config: cfg,
+      trackingNumber: number,
+      trackingUrl: String(order[F.trackingUrl] || '') || trackingUrl(number),
+      locale,
+      brand: (typeof e.brand === 'function' ? await e.brand({ order, req, locale }) : e.brand) ?? { name: '' },
+      codAmount: Number(order[F.group]?.codAmount) || 0,
+      orderNumber: e.orderNumber ? e.orderNumber({ order }) : order.id,
+      preview,
+    }
+  }
+
+  const renderEmail = async (ctx: TrackingEmailContext) =>
+    o.email!.render
+      ? await o.email!.render(ctx)
+      : buildTrackingEmail({
+          brand: ctx.brand,
+          trackingNumber: ctx.trackingNumber,
+          trackingUrl: ctx.trackingUrl,
+          orderNumber: ctx.orderNumber,
+          locale: ctx.locale,
+          codAmount: ctx.codAmount,
+          texts: o.email!.texts,
+        })
+
+  if (o.email && !o.sendTracking) {
+    endpoints.push({
+      path: '/:id/posta/send-tracking',
+      method: 'post',
+      handler: async (req) => {
+        const b = await begin(req, false)
+        if (b.stop) return b.stop
+        const { l, cfg } = b
+        const order = await loadOrder(req)
+        if (!order) return fail(msg(l, 'noOrder'), 404)
+        if (!order[F.trackingNumber]) return fail(msg(l, 'noTracking'))
+        const e = o.email!
+        const to = String((e.to ? e.to({ order, req }) : order.email) || '').trim()
+        if (!to) return fail(msg(l, 'noRecipient'))
+        let ctx: TrackingEmailContext
+        try {
+          ctx = await emailContext(req, order, cfg, false)
+          const mail = await renderEmail(ctx)
+          await req.payload.sendEmail({
+            to,
+            subject: mail.subject,
+            html: mail.html,
+            ...(mail.text ? { text: mail.text } : {}),
+            ...(e.from ? { from: e.from } : {}),
+            ...(e.replyTo ? { replyTo: e.replyTo } : {}),
+            ...(e.bcc ? { bcc: e.bcc } : {}),
+          })
+        } catch (err) {
+          return fail(msg(l, 'mailFailed', (err as Error)?.message ?? String(err)), 502)
+        }
+        const extra = await e.afterSend?.(ctx)
+        await save(req, order.id, { [F.trackingEmailSentAt]: new Date().toISOString(), ...(extra && typeof extra === 'object' ? extra : {}) })
+        return json({ ok: true, sentTo: to })
+      },
+    })
+
+    endpoints.push({
+      path: '/:id/posta/email-preview',
+      method: 'get',
+      handler: async (req) => {
+        const b = await begin(req, false)
+        if (b.stop) return b.stop
+        const { l, cfg } = b
+        const order = await loadOrder(req)
+        if (!order) return fail(msg(l, 'noOrder'), 404)
+        try {
+          const locale = new URL(req.url || 'http://x').searchParams.get('locale')
+          const mail = await renderEmail(await emailContext(req, order, cfg, true, locale))
+          return new Response(mail.html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Email-Subject': encodeURIComponent(mail.subject) } })
+        } catch (err) {
+          return fail((err as Error)?.message ?? String(err), 500)
+        }
+      },
+    })
+  }
 
   if (o.sendTracking) {
     endpoints.push({
