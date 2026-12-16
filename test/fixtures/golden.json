@@ -1,0 +1,422 @@
+{
+  "out": [
+    {
+      "label": "Mini",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 138,
+        "parcels": [
+          {
+            "additionalServices": null,
+            "parcelNumber": "",
+            "weight": 320,
+            "volume": 0,
+            "cn23": null,
+            "international": null
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Janez Novak",
+          "addresseeName2": "",
+          "addresseeAddress": "Prešernova ulica 12",
+          "addresseePostId": "4000",
+          "addresseePost": "Kranj",
+          "addresseeCountryId": "705",
+          "addresseePhone": "041111222",
+          "addresseeEmail": "janez.novak@example.com"
+        },
+        "upn": null,
+        "comment1": "",
+        "comment2": "Narocilo T1"
+      },
+      "problems": []
+    },
+    {
+      "label": "Mini + ODKBN + D+1",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 138,
+        "parcels": [
+          {
+            "additionalServices": [
+              {
+                "code": "D+1",
+                "amount": 0
+              },
+              {
+                "code": "ODKBN",
+                "amount": 24.9
+              }
+            ],
+            "parcelNumber": "",
+            "weight": 450,
+            "volume": 0,
+            "cn23": null,
+            "international": null
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Maja Kovač",
+          "addresseeName2": "",
+          "addresseeAddress": "Gosposka ulica 5",
+          "addresseePostId": "2000",
+          "addresseePost": "Maribor",
+          "addresseeCountryId": "705",
+          "addresseePhone": "031222333",
+          "addresseeEmail": "maja.kovac@example.com"
+        },
+        "upn": {
+          "UPNtype": 99,
+          "UPNpurpose1": null,
+          "UPNpurpose2": null,
+          "UPNmodel": null,
+          "UPNreference": "Narocilo T2",
+          "UPNiban": "SI56000000000000000"
+        },
+        "comment1": "",
+        "comment2": "Narocilo T2"
+      },
+      "problems": []
+    },
+    {
+      "label": "Midi + V + ODKBN",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 133,
+        "parcels": [
+          {
+            "additionalServices": [
+              {
+                "code": "V",
+                "amount": 129.9
+              },
+              {
+                "code": "ODKBN",
+                "amount": 129.9
+              }
+            ],
+            "parcelNumber": "",
+            "weight": 3200,
+            "volume": 0,
+            "cn23": null,
+            "international": null
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Peter Horvat",
+          "addresseeName2": "",
+          "addresseeAddress": "Cankarjeva cesta 8",
+          "addresseePostId": "5000",
+          "addresseePost": "Nova Gorica",
+          "addresseeCountryId": "705",
+          "addresseePhone": "040333444",
+          "addresseeEmail": "peter.horvat@example.com"
+        },
+        "upn": {
+          "UPNtype": 99,
+          "UPNpurpose1": null,
+          "UPNpurpose2": null,
+          "UPNmodel": null,
+          "UPNreference": "Narocilo T3",
+          "UPNiban": "SI56000000000000000"
+        },
+        "comment1": "",
+        "comment2": "Narocilo T3"
+      },
+      "problems": []
+    },
+    {
+      "label": "Midi + DO10.URE + DOB",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 133,
+        "parcels": [
+          {
+            "additionalServices": [
+              {
+                "code": "DO10.URE",
+                "amount": 0
+              },
+              {
+                "code": "DOB",
+                "amount": 0
+              }
+            ],
+            "parcelNumber": "",
+            "weight": 4800,
+            "volume": 0,
+            "cn23": null,
+            "international": null
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Luka Mlakar",
+          "addresseeName2": "",
+          "addresseeAddress": "Slovenska cesta 40",
+          "addresseePostId": "1000",
+          "addresseePost": "Ljubljana",
+          "addresseeCountryId": "705",
+          "addresseePhone": "041555666",
+          "addresseeEmail": ""
+        },
+        "upn": null,
+        "comment1": "",
+        "comment2": "Narocilo T4"
+      },
+      "problems": []
+    },
+    {
+      "label": "Maxi + DOB + V + ODKBN, company",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 135,
+        "parcels": [
+          {
+            "additionalServices": [
+              {
+                "code": "DOB",
+                "amount": 0
+              },
+              {
+                "code": "V",
+                "amount": 489
+              },
+              {
+                "code": "ODKBN",
+                "amount": 489.01
+              }
+            ],
+            "parcelNumber": "",
+            "weight": 58000,
+            "volume": 0,
+            "cn23": null,
+            "international": null
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Ivan Testić",
+          "addresseeName2": "Avtoservis Testić s.p.",
+          "addresseeAddress": "Celovška cesta 150",
+          "addresseePostId": "1000",
+          "addresseePost": "Ljubljana",
+          "addresseeCountryId": "705",
+          "addresseePhone": "041888999",
+          "addresseeEmail": "servis@example.com"
+        },
+        "upn": {
+          "UPNtype": 99,
+          "UPNpurpose1": null,
+          "UPNpurpose2": null,
+          "UPNmodel": null,
+          "UPNreference": "Narocilo T5",
+          "UPNiban": "SI56000000000000000"
+        },
+        "comment1": "",
+        "comment2": "Narocilo T5"
+      },
+      "problems": []
+    },
+    {
+      "label": "International HR",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 107,
+        "parcels": [
+          {
+            "additionalServices": null,
+            "parcelNumber": "",
+            "weight": 2100,
+            "volume": 0,
+            "cn23": null,
+            "international": {
+              "nonDeliveryInstruction": 1,
+              "categoryType": 5,
+              "invoice": "1006",
+              "importerPhone": "+385 91 1234 567",
+              "importerEmail": "ivana@example.com"
+            }
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Ivana Horvat",
+          "addresseeName2": "",
+          "addresseeAddress": "Ilica 10",
+          "addresseePostId": "10000",
+          "addresseePost": "Zagreb",
+          "addresseeCountryId": "191",
+          "addresseePhone": "+385911234567",
+          "addresseeEmail": "ivana@example.com"
+        },
+        "upn": null,
+        "comment1": "",
+        "comment2": "Narocilo T6"
+      },
+      "problems": []
+    },
+    {
+      "label": "Invalid: too heavy Mini, no phone, two time services",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 138,
+        "parcels": [
+          {
+            "additionalServices": [
+              {
+                "code": "D+1",
+                "amount": 0
+              },
+              {
+                "code": "DO10.URE",
+                "amount": 0
+              }
+            ],
+            "parcelNumber": "",
+            "weight": 900,
+            "volume": 0,
+            "cn23": null,
+            "international": null
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Brez Telefona",
+          "addresseeName2": "",
+          "addresseeAddress": "Ulica 1",
+          "addresseePostId": "100",
+          "addresseePost": "Ljubljana",
+          "addresseeCountryId": "705",
+          "addresseePhone": "",
+          "addresseeEmail": ""
+        },
+        "upn": null,
+        "comment1": "",
+        "comment2": "Narocilo T7"
+      },
+      "problems": [
+        "MojPaket Mini sprejme največ 500 g.",
+        "Manjka telefon naslovnika (Pošta ga potrebuje za obvestila in dostavo).",
+        "Slovenska poštna številka ima 4 števke.",
+        "Izberite največ eno storitev za čas dostave.",
+        "Storitev DO10.URE ni na voljo za MojPaket Mini."
+      ]
+    },
+    {
+      "label": "Invalid: MojPaket abroad with COD",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 133,
+        "parcels": [
+          {
+            "additionalServices": [
+              {
+                "code": "ODKBN",
+                "amount": 10
+              }
+            ],
+            "parcelNumber": "",
+            "weight": 1000,
+            "volume": 0,
+            "cn23": null,
+            "international": {
+              "nonDeliveryInstruction": 1,
+              "categoryType": 5,
+              "invoice": "Narocilo T8",
+              "importerPhone": "+43 660 1234567",
+              "importerEmail": null
+            }
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "Hans Muster",
+          "addresseeName2": "",
+          "addresseeAddress": "Hauptstrasse 1",
+          "addresseePostId": "9020",
+          "addresseePost": "Klagenfurt",
+          "addresseeCountryId": "040",
+          "addresseePhone": "+436601234567",
+          "addresseeEmail": ""
+        },
+        "upn": {
+          "UPNtype": 99,
+          "UPNpurpose1": null,
+          "UPNpurpose2": null,
+          "UPNmodel": null,
+          "UPNreference": "Narocilo T8",
+          "UPNiban": "SI56000000000000000"
+        },
+        "comment1": "",
+        "comment2": "Narocilo T8"
+      },
+      "problems": [
+        "MojPaket je samo za Slovenijo — za tujino izberite mednarodni paket.",
+        "Odkupnina je nastavljena samo za pošiljke v Sloveniji."
+      ]
+    },
+    {
+      "label": "Invalid: unknown country, long name",
+      "record": {
+        "recordNumber": 1,
+        "parcelType": 107,
+        "parcels": [
+          {
+            "additionalServices": null,
+            "parcelNumber": "",
+            "weight": 0,
+            "volume": 0,
+            "cn23": null,
+            "international": {
+              "nonDeliveryInstruction": 1,
+              "categoryType": 5,
+              "invoice": "Narocilo T9",
+              "importerPhone": "+44 20 1234",
+              "importerEmail": null
+            }
+          }
+        ],
+        "commonServices": null,
+        "addressee": {
+          "addresseeName1": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+          "addresseeName2": "",
+          "addresseeAddress": "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+          "addresseePostId": "AB1",
+          "addresseePost": "London",
+          "addresseeCountryId": null,
+          "addresseePhone": "+44201234",
+          "addresseeEmail": ""
+        },
+        "upn": null,
+        "comment1": "",
+        "comment2": "Narocilo T9"
+      },
+      "problems": [
+        "Vpišite maso paketa (v gramih).",
+        "Država GB ni v šifrantu."
+      ]
+    }
+  ],
+  "misc": {
+    "suggest": [
+      138,
+      138,
+      133,
+      133,
+      135,
+      107,
+      133
+    ],
+    "phones": [
+      "041123456",
+      "041123456",
+      "041123456",
+      "+385911234567"
+    ],
+    "tracking": "https://moja.posta.si/tracking?trackingNumber=CE123456789SI"
+  }
+}

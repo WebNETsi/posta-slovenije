@@ -1,0 +1,112 @@
+import type { PayloadRequest } from 'payload'
+import type { Addressee, PostaConfig, ShipmentInput, ShipmentResult } from '../index'
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+export type Doc = Record<string, any>
+
+/** What `mapOrder` tells the plugin about an order. Everything is a default the staff can still change in the form. */
+export type OrderShipment = {
+  /** Who the parcel goes to. `country` is ISO alpha-2 (default SI). */
+  addressee: Partial<Addressee>
+  /** Suggested parcel weight in grams, packaging included. */
+  weightGrams?: number
+  /** Cash on delivery to collect (0 / undefined = none). */
+  codAmount?: number
+  /** Suggested declared value (V). The box starts unticked; this is the amount offered when it is ticked. */
+  declaredValue?: number
+  /** Parcel type id — default: the smallest MojPaket for the weight (or the international type). */
+  parcelType?: number
+  /** Optional services ticked by default (codes from OPTIONAL_SERVICES). */
+  services?: string[]
+  /** Shown on Pošta tracking and on the COD payment. Default `Narocilo <id>`. */
+  reference?: string
+  /** Invoice number for parcels abroad. Default: the order id. */
+  invoice?: string
+  /** Let Pošta notify the customer by e-mail too. Default true. */
+  notifyEmail?: boolean
+  /** A short note under the weight field, e.g. "some items have no weight — weigh the parcel". */
+  weightNote?: string
+  /** True when the customer chose to pay on delivery — the form then reminds staff if COD is unticked. */
+  payOnDelivery?: boolean
+}
+
+export type HookArgs = { order: Doc; req: PayloadRequest; config: PostaConfig }
+/** A hook may return extra order fields; they are saved in the same update. */
+export type HookResult = void | Doc | Promise<void | Doc>
+
+export type PostaFieldNames = {
+  /** Group field that stores the submission (guid, status, …). Default `posta`. */
+  group: string
+  /** Default `trackingNumber`. */
+  trackingNumber: string
+  /** Default `trackingUrl`. */
+  trackingUrl: string
+  /** Only used with `sendTracking`. Default `trackingEmailSentAt`. */
+  trackingEmailSentAt: string
+}
+
+export type PostaPluginOptions = {
+  /** Slug of the collection that holds orders. Default `orders`. */
+  collection?: string
+  /** Turns one of your orders into shipment defaults. The only required option. */
+  mapOrder: (args: { order: Doc; req: PayloadRequest }) => OrderShipment | Promise<OrderShipment>
+  /**
+   * Pošta credentials: a config, or a function returning one (or null when not
+   * set up). Default: `configFromEnv()` — the POSTA_* variables.
+   */
+  config?: PostaConfig | null | (() => PostaConfig | null | Promise<PostaConfig | null>)
+  /**
+   * Who may use the endpoints. Default: whoever passes the collection's own
+   * `update` access for that order.
+   */
+  access?: (args: { req: PayloadRequest; id?: string | number }) => boolean | Promise<boolean>
+  /** Rename the fields the plugin reads and writes. They must be top-level (tabs, rows and collapsibles are fine). */
+  fields?: Partial<PostaFieldNames>
+  /** Add the fields that are missing from the collection. Default true. */
+  addFields?: boolean
+  /** Add the admin panel above the order's fields. Default true; set false and place `postaPanelField()` yourself. */
+  panel?: boolean
+  /**
+   * Send the tracking number to the customer. When given, the panel shows the
+   * "send tracking number" button; the time is stored in `trackingEmailSentAt`.
+   * Return extra order fields (e.g. `{ status: 'shipped' }`) to save them too.
+   */
+  sendTracking?: (args: HookArgs & { trackingNumber: string; trackingUrl: string }) => HookResult
+  hooks?: {
+    /** Before anything is sent — throw to stop, with a message for the staff. */
+    beforeCreate?: (args: HookArgs & { input: ShipmentInput }) => void | Promise<void>
+    /** Pošta returned the tracking number. */
+    afterCreate?: (args: HookArgs & { input?: ShipmentInput; result: ShipmentResult }) => HookResult
+    /** The parcel was storno-ed. */
+    afterCancel?: (args: HookArgs & { trackingNumber: string }) => HookResult
+  }
+  /** Passed as `context` on every order update the plugin makes, so your hooks can tell them apart. Default `{ postaUpdate: true }`. */
+  updateContext?: Record<string, unknown>
+  /** Language of messages: follow the admin language (default), or force one. */
+  locale?: 'auto' | 'sl' | 'en'
+  /** Leave the collection untouched (e.g. in an environment without Pošta). */
+  disabled?: boolean
+}
+
+export type ResolvedOptions = Required<Pick<PostaPluginOptions, 'collection' | 'mapOrder' | 'addFields' | 'panel' | 'updateContext' | 'locale'>> &
+  Pick<PostaPluginOptions, 'config' | 'access' | 'sendTracking' | 'hooks'> & { fields: PostaFieldNames }
+
+export const resolveOptions = (o: PostaPluginOptions): ResolvedOptions => ({
+  collection: o.collection || 'orders',
+  mapOrder: o.mapOrder,
+  config: o.config,
+  access: o.access,
+  sendTracking: o.sendTracking,
+  hooks: o.hooks,
+  addFields: o.addFields !== false,
+  panel: o.panel !== false,
+  updateContext: o.updateContext ?? { postaUpdate: true },
+  locale: o.locale ?? 'auto',
+  fields: {
+    group: o.fields?.group || 'posta',
+    trackingNumber: o.fields?.trackingNumber || 'trackingNumber',
+    trackingUrl: o.fields?.trackingUrl || 'trackingUrl',
+    trackingEmailSentAt: o.fields?.trackingEmailSentAt || 'trackingEmailSentAt',
+  },
+})

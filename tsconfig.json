@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2022"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@webnet/posta-slovenije": [
+        "./src/index.ts"
+      ],
+      "@webnet/posta-slovenije/payload": [
+        "./src/payload/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "examples",
+    "tsup.config.ts"
+  ]
+}
